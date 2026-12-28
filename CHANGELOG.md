@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 - Fix just build on windows ([fe4a6e9](https://github.com/tschinz/bella-presenter/commit/fe4a6e914ce260e1aa53d2402ff46f287f80adc9) - Dolu1990)
 - Fix setup-pdfium for windows (vanilla) ([9178d10](https://github.com/tschinz/bella-presenter/commit/9178d104eeb58e8067807e76c814875a947a1df7) - Dolu1990)
+- *(examples)* Give the web gif of the showcase a poster ([738a9ad](https://github.com/tschinz/bella-presenter/commit/738a9adb84ebf7a4cc7b949768ade940d75092fc) - zas)
 
 ### 💼 Other
 
