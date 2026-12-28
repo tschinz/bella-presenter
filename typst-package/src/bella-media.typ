@@ -1,11 +1,11 @@
 // bella-media.typ: animated media (GIF, MP4, WebM) for slides shown with bella-presenter.
 //
-//   #import "/bella-media.typ": media, media-url
-//   #media("clips/demo.gif", width: 8cm, height: 4.5cm)
-//   #media("clips/demo.mp4", width: 8cm, height: 4.5cm, poster: "clips/demo-poster.png")
-//   #media("clips/demo.mp4", width: 8cm, height: 4.5cm, muted: true)   // without its sound
-//   #media("clips/demo.mp4", width: 8cm, height: 4.5cm, autoplay: false)   // waits for Space
-//   #media("clips/wide.mp4", width: 100%, height: 100%, fit: "cover")   // fills the box, crops the rest
+//   #import "@preview/bella-presenter:0.1.0": media, media-url
+//   #media(path("clips/demo.gif"), width: 8cm, height: 4.5cm)
+//   #media(path("clips/demo.mp4"), width: 8cm, height: 4.5cm, poster: path("clips/demo-poster.png"))
+//   #media(path("clips/demo.mp4"), width: 8cm, height: 4.5cm, muted: true)   // without its sound
+//   #media(path("clips/demo.mp4"), width: 8cm, height: 4.5cm, autoplay: false)   // waits for Space
+//   #media(path("clips/wide.mp4"), width: 100%, height: 100%, fit: "cover")   // fills the box, crops the rest
 //   #media-url("https://example.org/clip.gif", width: 8cm, height: 4.5cm)
 //
 // Clips start by themselves; `autoplay: false` shows the placeholder and waits for Space. Videos
@@ -19,9 +19,8 @@
 // A small PDF without clips: `typst compile --input media=still` draws only the placeholders and
 // attaches nothing, so the PDF shows the stills in bella-presenter too.
 //
-// Paths are read by this file, so they are relative to the folder holding bella-media.typ (the
-// project root), or start with "/" (also the project root with `typst compile --root .`). A file
-// can also be passed as bytes, then `name` is required.
+// Files are passed as `path("...")`, which resolves in the calling file: a package cannot read a
+// project file from a plain string. A file can also be passed as bytes, then `name` is required.
 //
 // Manifest entry (one per media item, in document order):
 //   kind      "file" (bytes attached as media/<file>) or "url" (loaded from `url`)
@@ -34,30 +33,36 @@
 //                         video plays its sound unless muted)
 //   fit       "contain" (letterboxed) or "cover" (fills the box, cropped)
 
-#let _items = counter("bella-media")
+#let items = counter("bella-media")
 
 // `--input media=embed|still`: still leaves out the clips and the manifest, only the placeholders stay.
-#let _mode = sys.inputs.at("media", default: "embed")
-#assert(_mode in ("embed", "still"), message: "bella-media: --input media is embed or still, not " + repr(_mode))
+#let mode = sys.inputs.at("media", default: "embed")
+#assert(mode in ("embed", "still"), message: "bella-presenter: --input media is embed or still, not " + repr(mode))
 
-#let _mime-of(name) = {
+#let mime-of(name) = {
   let ext = lower(name.split(".").last())
   if ext == "gif" { "image/gif" } else if ext in ("mp4", "m4v") { "video/mp4" } else if ext == "webm" {
     "video/webm"
-  } else { panic("bella-media: unknown media type of " + name + ", pass mime:") }
+  } else { panic("bella-presenter: unknown media type of " + name + ", pass mime:") }
 }
 
-#let _base-name(path) = path.split("/").last()
+// The file name of a path; `path` has no accessor for it, but its repr is `path("/dir/file")`.
+#let base-name(file) = eval(repr(file).slice("path(".len(), -1)).split("/").last()
+
+// Plain strings would resolve inside this package, so they stop with a hint instead.
+#let check-file(value, param) = if type(value) == str {
+  panic("bella-presenter: pass " + param + " as path(" + repr(value) + "), not as a plain string")
+}
 
 // The placeholder filling the media rectangle. A poster or a GIF's first frame is drawn as it is,
 // so a transparent image (an SVG, a PNG with alpha, a GIF of another shape than its box) keeps the
 // slide behind it; only a video without a poster gets a black block. The invisible backing box
 // marks the rectangle as drawn on this page (hidden content draws nothing), which bella-presenter
 // checks before playing.
-#let _placeholder(poster, gif-data, fit) = {
+#let placeholder(poster, gif-data, fit) = {
   let backing(fill, body) = block(width: 100%, height: 100%, fill: fill, clip: true, align(center + horizon, body))
   let clear = black.transparentize(100%)
-  if type(poster) == str or type(poster) == bytes {
+  if type(poster) in (path, bytes) {
     backing(clear, image(poster, width: 100%, height: 100%, fit: fit))
   } else if type(poster) == content {
     backing(clear, poster)
@@ -69,7 +74,9 @@
 }
 
 // Attaches the manifest and every local media file once per document (called by the first item).
-#let _attach-all() = {
+// `pdf.attach` resolves names like paths, from the folder of this file. The leading "/" keeps that
+// folder out of the name: bella-presenter looks for exactly "bella-media.json" and "media/<file>".
+#let attach-all() = {
   let names = (:) // source key -> attachment name
   let used = ()
   let entries = ()
@@ -84,7 +91,7 @@
         if file in used { file = "media/" + str(i + 1) + "-" + m.name }
         names.insert(m.key, file)
         used.push(file)
-        pdf.attach(file, m.data, mime-type: m.mime, description: "bella-presenter media")
+        pdf.attach("/" + file, m.data, mime-type: m.mime, description: "bella-presenter media")
       }
     }
     entries.push((
@@ -104,22 +111,23 @@
     ))
   }
   pdf.attach(
-    "bella-media.json",
+    "/bella-media.json",
     bytes(json.encode(entries)),
     mime-type: "application/json",
     description: "bella-presenter media manifest",
   )
 }
 
-#let _media(kind, key, name, data, url, mime, width, height, poster, autoplay, loop, muted, fit) = {
-  assert(fit in ("contain", "cover"), message: "bella-media: fit is \"contain\" or \"cover\", not " + repr(fit))
+#let place-media(kind, key, name, data, url, mime, width, height, poster, autoplay, loop, muted, fit) = {
+  check-file(poster, "poster")
+  assert(fit in ("contain", "cover"), message: "bella-presenter: fit is \"contain\" or \"cover\", not " + repr(fit))
   let gif-data = if mime == "image/gif" { data } else { none }
-  if _mode == "still" { return box(width: width, height: height, _placeholder(poster, gif-data, fit)) }
-  _items.step()
+  if mode == "still" { return box(width: width, height: height, placeholder(poster, gif-data, fit)) }
+  items.step()
   // The placeholder fills the box; `layout` only records where the box landed (a `place` inside
   // `layout` shifts it off the box in some containers, such as grid cells).
   box(width: width, height: height, {
-    place(top + left, _placeholder(poster, gif-data, fit))
+    place(top + left, placeholder(poster, gif-data, fit))
     layout(size => {
     let p = here().position()
     [#metadata((
@@ -139,15 +147,15 @@
         muted: muted,
         fit: fit,
       ))<bella-media>]
-    if _items.get().first() == 1 { _attach-all() }
+    if items.get().first() == 1 { attach-all() }
   })
   })
 }
 
 /// A local GIF, MP4 or WebM file, embedded in the PDF.
-/// - src: path (see above) or bytes
+/// - src: `path("...")` or bytes
 /// - name: attachment file name, required when `src` is bytes
-/// - poster: none (GIF: first frame, video: black), an image path or bytes, or any content
+/// - poster: none (GIF: first frame, video: black), an image as `path("...")` or bytes, or any content
 /// - autoplay: false shows the placeholder and waits for Space
 /// - muted: true silences a video's sound
 /// - fit: "contain" letterboxes the clip in its box, "cover" fills the box and crops the rest
@@ -163,16 +171,17 @@
   muted: false,
   fit: "contain",
 ) = {
-  let name = if name != auto { name } else if type(src) == str { _base-name(src) } else {
-    panic("bella-media: pass name: for media given as bytes")
+  check-file(src, "the file")
+  let name = if name != auto { name } else if type(src) == path { base-name(src) } else {
+    panic("bella-presenter: pass name: for media given as bytes")
   }
-  let mime = if mime == auto { _mime-of(name) } else { mime }
+  let mime = if mime == auto { mime-of(name) } else { mime }
   // a still PDF needs the bytes of a GIF only (its first frame), never those of a video
-  let data = if type(src) == bytes { src } else if _mode == "still" and mime != "image/gif" { none } else {
+  let data = if type(src) == bytes { src } else if mode == "still" and mime != "image/gif" { none } else {
     read(src, encoding: none)
   }
-  let key = if type(src) == str { src } else { "bytes:" + name }
-  _media("file", key, name, data, none, mime, width, height, poster, autoplay, loop, muted, fit)
+  let key = if type(src) == path { repr(src) } else { "bytes:" + name }
+  place-media("file", key, name, data, none, mime, width, height, poster, autoplay, loop, muted, fit)
 }
 
 /// Media on the web, loaded by bella-presenter when its slide comes up (nothing is embedded).
@@ -188,9 +197,9 @@
   fit: "contain",
 ) = {
   if "youtube.com/" in url or "youtu.be/" in url {
-    panic("bella-media: YouTube serves no video file to play; link to the page instead")
+    panic("bella-presenter: YouTube serves no video file to play; link to the page instead")
   }
   // A page such as giphy.com/gifs/... has no file extension: use the file's own address.
-  let mime = if mime == auto { _mime-of(url.split("?").first()) } else { mime }
-  _media("url", url, none, none, url, mime, width, height, poster, autoplay, loop, muted, fit)
+  let mime = if mime == auto { mime-of(url.split("?").first()) } else { mime }
+  place-media("url", url, none, none, url, mime, width, height, poster, autoplay, loop, muted, fit)
 }

@@ -1,6 +1,6 @@
-//! Animated media on slides (see `bella-media.typ`): the `bella-media.json` manifest attached to
-//! the PDF, decoding GIF and H.264 MP4 on background threads, and playing the media of the current
-//! slide over its placeholder.
+//! Animated media on slides (see `typst-package/src/bella-media.typ`): the `bella-media.json`
+//! manifest attached to the PDF, decoding GIF and H.264 MP4 on background threads, and playing the
+//! media of the current slide over its placeholder.
 //!
 //! A clip decodes on its own thread into a channel of two frames, so it only runs ahead of the
 //! screen by that much; dropping its [`Player`] ends the thread. A video plays its sound

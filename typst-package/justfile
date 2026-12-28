@@ -1,0 +1,214 @@
+##################################################
+# Typst package "bella-presenter" for Typst Universe
+#
+# Usual order:  just test  ->  just lint  ->  just publish
+# `publish` runs the pr-* recipes one after another; each can also be run alone.
+
+name := "bella-presenter"
+version := `sed -n 's/^version = "\(.*\)"/\1/p' typst.toml`
+spec := "@preview/" + name + ":" + version
+
+# What ends up in the package; everything else stays in this repository
+files := "typst.toml README.md LICENSE lib.typ src"
+
+# The assembled package, laid out like the packages/ folder of typst/packages
+build := justfile_directory() / "build"
+staged := build / "packages/preview" / name / version
+
+# Where `typst` looks for locally installed packages
+local := data_directory() / "typst/packages/preview" / name / version
+
+# Clone of the typst/packages fork (or set TYPST_PACKAGES_FORK)
+fork := env("TYPST_PACKAGES_FORK", home_directory() / "work/repo/others/typst-packages/packages")
+fork_owner := "tschinz"
+upstream := "https://github.com/typst/packages"
+upstream_ref := "refs/remotes/typst/main"
+branch := name + "-" + version
+fork_dir := "packages/preview" / name / version
+
+open := if os() == "linux" { "xdg-open" } else { "open" }
+
+set shell := ["bash", "-uc"]
+
+# List all available commands
+default:
+    @just --list --unsorted
+
+##################################################
+# Info & Dependencies
+#
+
+# Show version, paths and branch used by the other recipes
+info:
+    @echo "Package  : {{ spec }}"
+    @echo "Staged   : {{ staged }}"
+    @echo "Installed: {{ local }}"
+    @echo "Fork     : {{ fork }}"
+    @echo "Branch   : {{ branch }}"
+
+# Check that the required tools and the fork are there
+check-deps:
+    #!/usr/bin/env bash
+    errors=0
+    need() { if command -v "$1" >/dev/null; then echo "  ✓ $1"; else echo "  ✗ $1 - $2"; errors=1; fi; }
+    need typst "https://github.com/typst/typst#installation"
+    need typst-package-check "just install-lint"
+    if git -C "{{ fork }}" rev-parse --git-dir >/dev/null 2>&1; then echo "  ✓ fork"; else echo "  ✗ fork - no git clone at {{ fork }}"; errors=1; fi
+    exit $errors
+
+# Install the official linter, the one the pull request has to pass
+install-lint:
+    cargo install --locked --git https://github.com/typst/package-check.git
+
+##################################################
+# Build & Test
+#
+
+# Assemble the package in build/ from the files that get published
+stage:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Every import in the docs has to name the version of the manifest.
+    if grep -rnoE '@preview/{{ name }}:[0-9]+\.[0-9]+\.[0-9]+' README.md src tests ../README.md | grep -v ':{{ version }}$'; then
+        echo "✗ These imports do not match version {{ version }} - run: just bump {{ version }}"
+        exit 1
+    fi
+    rm -rf "{{ build }}/packages"
+    mkdir -p "{{ staged }}"
+    cp -R {{ files }} "{{ staged }}/"
+    echo "✓ Staged {{ spec }}"
+
+# Compile the test deck against the staged package and check the PDFs and the error messages
+test: stage
+    #!/usr/bin/env bash
+    set -euo pipefail
+    compile() { typst compile --root .. --package-path "{{ build }}/packages" "$@"; }
+
+    compile tests/test.typ "{{ build }}/test.pdf"
+    # bella-presenter looks for exactly these attachment names, without any folder in front
+    for file in bella-media.json media/llamigos-ice.gif media/llamigos-train.mp4 media/bytes.gif; do
+        grep -aqF "/UF($file)" "{{ build }}/test.pdf" || { echo "✗ $file is not attached under this name"; exit 1; }
+    done
+    echo "✓ Clips are embedded"
+
+    compile --input media=still tests/test.typ "{{ build }}/test-still.pdf"
+    if grep -aq "bella-media.json" "{{ build }}/test-still.pdf"; then echo "✗ media=still attached clips"; exit 1; fi
+    echo "✓ media=still attaches nothing"
+
+    # fails <expected message> <code>: the code must not compile and must say why
+    fails() {
+        local out
+        if out=$(printf '#import "{{ spec }}": *\n%s\n' "$2" | compile - "{{ build }}/fail.pdf" 2>&1); then
+            echo "✗ compiled, but should not: $2"; exit 1
+        fi
+        grep -qF -- "$1" <<<"$out" || { echo "✗ wrong error for: $2"; echo "$out"; exit 1; }
+        echo "✓ Rejected: $2"
+    }
+    fails 'pass the file as path(' '#media("demo.gif")'
+    fails 'pass poster as path(' '#media-url("https://example.org/a.mp4", poster: "a.png")'
+    fails 'pass name:' '#media(bytes("x"))'
+    fails 'fit is' '#media-url("https://example.org/a.gif", fit: "fill")'
+    fails 'YouTube' '#media-url("https://youtu.be/x")'
+
+# Run the official Typst Universe linter on the staged package
+lint: stage
+    @command -v typst-package-check >/dev/null || { echo "✗ typst-package-check not found - run: just install-lint"; exit 1; }
+    typst-package-check check --package-path "{{ build }}/packages" "{{ spec }}"
+
+# Check that every web address in the README answers (images need their release tag on GitHub)
+links:
+    #!/usr/bin/env bash
+    errors=0
+    for url in $(grep -oE 'https://[^] )"<>`]+' README.md | sort -u); do
+        code=$(curl -sIL -o /dev/null -w '%{http_code}' --max-time 20 "$url")
+        if [[ "$code" == 200 ]]; then echo "  ✓ $url"; else echo "  ✗ $code $url"; errors=1; fi
+    done
+    exit $errors
+
+# Open the test deck in bella-presenter
+demo: test
+    cd .. && cargo run --release -- "{{ build }}/test.pdf"
+
+# Open the test deck in the default PDF viewer (shows the placeholders)
+demo-viewer: test
+    {{ open }} "{{ build }}/test.pdf"
+
+# Install the package locally, to use the @preview import in your own decks before it is published
+install: stage
+    rm -rf "{{ local }}"
+    mkdir -p "{{ local }}"
+    cp -R "{{ staged }}/" "{{ local }}/"
+    @echo "✓ Installed in {{ local }}"
+
+# Remove the locally installed package, so typst uses the published one again
+uninstall:
+    rm -rf "{{ local }}"
+
+# Delete the build folder
+clean:
+    rm -rf "{{ build }}"
+
+##################################################
+# Publish on Typst Universe
+#
+
+# Set a new version in the manifest and in every documented import
+bump new:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [[ "{{ new }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "✗ version must be MAJOR.MINOR.PATCH"; exit 1; }
+    perl -pi -e 's/^version = ".*"/version = "{{ new }}"/' typst.toml
+    perl -pi -e 's/(\@preview\/{{ name }}:)\d+\.\d+\.\d+/${1}{{ new }}/g' README.md src/*.typ tests/*.typ ../README.md
+    echo "✓ Version is now {{ new }}"
+
+# Test, lint, check links, then branch, copy, commit, push and open the pull request
+[confirm("This pushes a branch to your fork and opens the pull request form. Continue? [y/N]")]
+publish: test lint links pr-branch pr-copy pr-commit pr-push pr-open
+
+# 1. Create (or go back to) the release branch in the fork, based on the latest typst/packages
+pr-branch:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{ fork }}"
+    [[ -z $(git status --porcelain) ]] || { echo "✗ The fork has uncommitted changes: {{ fork }}"; exit 1; }
+    git fetch "{{ upstream }}" "+main:{{ upstream_ref }}"
+    if [[ -n $(git ls-tree "{{ upstream_ref }}" "{{ fork_dir }}") ]]; then
+        echo "✗ {{ spec }} is already published - run: just bump <new version>"
+        exit 1
+    fi
+    if git show-ref --verify --quiet "refs/heads/{{ branch }}"; then
+        git switch "{{ branch }}"
+    else
+        git switch --no-track -c "{{ branch }}" "{{ upstream_ref }}"
+    fi
+
+# 2. Copy the staged package into the fork
+pr-copy: stage _on-branch
+    rm -rf "{{ fork }}/{{ fork_dir }}"
+    mkdir -p "{{ fork }}/{{ fork_dir }}"
+    cp -R "{{ staged }}/" "{{ fork }}/{{ fork_dir }}/"
+    git -C "{{ fork }}" status --short
+
+# 3. Commit the package in the fork
+pr-commit: _on-branch
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{ fork }}"
+    git add "{{ fork_dir }}"
+    if git diff --cached --quiet; then echo "Nothing to commit"; else git commit -m "{{ name }}:{{ version }}"; fi
+
+# 4. Push the release branch to the fork (also updates an open pull request)
+pr-push: _on-branch
+    git -C "{{ fork }}" push -u origin "{{ branch }}"
+
+# 5. Open the pull request form in the browser; you fill in the template and submit it there
+pr-open: _on-branch
+    #!/usr/bin/env bash
+    set -euo pipefail
+    url="https://github.com/typst/packages/compare/main...{{ fork_owner }}:{{ branch }}?expand=1&title={{ name }}:{{ version }}"
+    echo "Pull request form: $url"
+    if command -v open >/dev/null; then open "$url"; else xdg-open "$url"; fi
+
+# Guard: the later steps only touch the release branch
+_on-branch:
+    @[[ "$(git -C "{{ fork }}" branch --show-current)" == "{{ branch }}" ]] || { echo "✗ The fork is not on {{ branch }} - run: just pr-branch"; exit 1; }

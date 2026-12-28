@@ -1,6 +1,6 @@
 // bella-presenter showcase: every feature on a slide, so the deck is a manual and a test script.
 // typst compile --root . examples/showcase.typ examples/showcase.pdf
-#import "/bella-media.typ": media, media-url
+#import "/typst-package/lib.typ": media, media-url
 
 #let crimson = rgb("#aa0159")
 #let plum = rgb("#4a0128")
@@ -72,13 +72,13 @@
 
 // A screenshot `width` wide with aspect `ratio` (w / h). With `video` (an H.264 MP4), a recording
 // plays over the screenshot in bella-presenter; other viewers keep showing the screenshot.
-#let shot(path, width: 12cm, ratio: 16 / 9, video: none) = {
+#let shot(picture, width: 12cm, ratio: 16 / 9, video: none) = {
   let height = width / ratio
   let frame(body) = block(radius: 6pt, clip: true, stroke: 0.8pt + luma(200), body)
   if video == none {
-    frame(image(path, width: width, height: height, fit: "contain"))
+    frame(image(picture, width: width, height: height, fit: "contain"))
   } else {
-    frame(media(video, width: width, height: height, poster: path))
+    frame(media(video, width: width, height: height, poster: picture))
   }
 }
 
@@ -247,7 +247,7 @@
     grid(
       columns: (auto, 1fr),
       gutter: 0.7cm,
-      media("examples/clips/llamigos-ice.gif", width: 7.2cm, height: 4.05cm),
+      media(path("clips/llamigos-ice.gif"), width: 7.2cm, height: 4.05cm),
       text(size: 15pt)[
         Typst and Beamer write notes on a double-width page: the slide on the left, the notes on
         the right. Decks can mix such pages with plain ones, as this deck does.
@@ -354,14 +354,14 @@
       // Fixed rows: `1fr` rows would take the whole page height, ignoring the heading.
       rows: (3.9cm, 3.9cm),
       stroke: (x, y) => (left: if x > 0 { line }, top: if y > 0 { line }),
-      section("GIF local", media("examples/clips/llamigos-ice.gif", width: mw, height: mh)),
+      section("GIF local", media(path("clips/llamigos-ice.gif"), width: mw, height: mh)),
       section("GIF url", media-url(repo-raw + "/clips/llamigos-berry.gif", width: mw, height: mh)),
-      section("Video local", media("examples/clips/llamigos-train.mp4", width: mw, height: mh, poster: "examples/clips/llamigos-train.jpg", muted: true)),
+      section("Video local", media(path("clips/llamigos-train.mp4"), width: mw, height: mh, poster: path("clips/llamigos-train.jpg"), muted: true)),
       section("Video url", media-url(
         "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
         width: mw,
         height: mh,
-        poster: "examples/clips/buck-bunny.jpg",
+        poster: path("clips/buck-bunny.jpg"),
       )),
     )
   })
@@ -374,7 +374,7 @@
 #let build-step(step) = slide("Clips in builds (step " + str(step) + " of 2)", {
   try[step 1 hides the clip (like content after `#pause`), so nothing plays; `→` shows it.]
   v(0.4cm)
-  let clip = media("examples/clips/llamigos-train.mp4", width: 12cm, height: 6.75cm, poster: "examples/clips/llamigos-train.jpg", muted: true)
+  let clip = media(path("clips/llamigos-train.mp4"), width: 12cm, height: 6.75cm, poster: path("clips/llamigos-train.jpg"), muted: true)
   align(center, if step == 1 { hide(clip) } else { clip })
 })
 #build-step(1)
@@ -384,10 +384,10 @@
   try[videos play their sound (`muted: true` silences them); `Space` pauses both, `R` starts over.]
   v(0.4cm)
   align(center, media(
-    "examples/clips/llamigos-train.mp4",
+    path("clips/llamigos-train.mp4"),
     width: 10.4cm,
     height: 5.85cm,
-    poster: "examples/clips/llamigos-train.jpg",
+    poster: path("clips/llamigos-train.jpg"),
   ))
   align(center, text(size: 11pt, fill: muted)[Cut from #link("https://studio.blender.org/films/caminandes-3/")[Caminandes 3: Llamigos], © Blender Foundation, #link("https://creativecommons.org/licenses/by/4.0/")[CC BY 4.0]])
 })
