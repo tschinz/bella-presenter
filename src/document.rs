@@ -181,7 +181,7 @@ impl Document {
 
 /// `area` of a page relative to the `slide` part of it, if its centre lies on the slide.
 fn on_slide(slide: Region, area: Region) -> Option<Region> {
-  slide.contains(area.x + area.w / 2.0, area.y + area.h / 2.0).then(|| Region {
+  slide.contains(area.x + area.w / 2.0, area.y + area.h / 2.0).then_some(Region {
     x: (area.x - slide.x) / slide.w,
     y: (area.y - slide.y) / slide.h,
     w: area.w / slide.w,
