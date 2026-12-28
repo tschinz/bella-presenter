@@ -724,7 +724,7 @@ mod tests {
 
   #[test]
   fn decodes_the_example_clips() {
-    let Ok(gif) = std::fs::read("examples/clips/big-lebowski-1.gif") else {
+    let Ok(gif) = std::fs::read("examples/clips/llamigos-ice.gif") else {
       return;
     };
     let mut frames = Vec::new();
@@ -733,7 +733,7 @@ mod tests {
       true
     });
     assert_eq!(count.expect("decodes"), Some(frames.len()));
-    assert!(frames.len() > 5 && frames.iter().all(|f| f.0 == (350, 480) && f.1 >= Duration::from_millis(20)));
+    assert!(frames.len() > 5 && frames.iter().all(|f| f.0 == (400, 226) && f.1 >= Duration::from_millis(20)));
 
     // H.264 High with B-frames: the first two seconds (stopping early).
     let Ok(mp4) = std::fs::read("examples/clips/spl.mp4") else { return };
@@ -751,7 +751,7 @@ mod tests {
 
   #[test]
   fn player_keeps_frame_times_and_pauses() {
-    let Ok(bytes) = std::fs::read("examples/clips/big-lebowski-1.gif") else {
+    let Ok(bytes) = std::fs::read("examples/clips/llamigos-ice.gif") else {
       return;
     };
     let mut first_delay = Duration::ZERO;
@@ -768,7 +768,7 @@ mod tests {
       }
       std::thread::sleep(Duration::from_millis(2));
     };
-    assert_eq!(first.dimensions(), (350, 480));
+    assert_eq!(first.dimensions(), (400, 226));
     assert_eq!(player.wake_in(t0), Some(first_delay));
     let half = first_delay / 2;
     assert!(player.poll(t0 + half).expect("plays").is_none(), "frame not due yet");
@@ -791,7 +791,7 @@ mod tests {
 
   #[test]
   fn space_plays_waiting_clips_before_it_pauses() {
-    let Ok(bytes) = std::fs::read("examples/clips/big-lebowski-1.gif") else {
+    let Ok(bytes) = std::fs::read("examples/clips/llamigos-ice.gif") else {
       return;
     };
     let bytes: Arc<[u8]> = bytes.into();

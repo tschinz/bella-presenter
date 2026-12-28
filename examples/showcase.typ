@@ -11,6 +11,7 @@
 #let slide-h = 14.29cm
 #let site = "https://bellatola.zahno.dev/en/bella-presenter/"
 #let repo = "https://github.com/tschinz/bella-presenter"
+#let repo-raw = "https://raw.githubusercontent.com/tschinz/bella-presenter/main/examples"
 
 #set document(title: "bella-presenter showcase")
 #set page(
@@ -246,7 +247,7 @@
     grid(
       columns: (auto, 1fr),
       gutter: 0.7cm,
-      media("examples/clips/big-lebowski-1.gif", width: 3.5cm, height: 4.8cm),
+      media("examples/clips/llamigos-ice.gif", width: 7.2cm, height: 4.05cm),
       text(size: 15pt)[
         Typst and Beamer write notes on a double-width page: the slide on the left, the notes on
         the right. Decks can mix such pages with plain ones, as this deck does.
@@ -340,7 +341,11 @@
   ))
   let line = luma(215)
   let hint = text(size: 14pt, fill: muted)[`Space` pauses and plays the clips #h(0.4em) · #h(0.4em) `R` restarts them]
-  page(footer: align(center, hint), {
+  let credits = text(size: 9pt, fill: muted)[
+    Clips from #link("https://studio.blender.org/films/caminandes-3/")[Caminandes 3: Llamigos] (#link("https://creativecommons.org/licenses/by/4.0/")[CC BY 4.0])
+    and #link("https://peach.blender.org")[Big Buck Bunny] (#link("https://creativecommons.org/licenses/by/3.0/")[CC BY 3.0]), © Blender Foundation
+  ]
+  page(footer: align(center, stack(spacing: 5pt, hint, credits)), {
     heading(title)
     v(-0.3cm)
     text(size: 16pt, fill: muted, subtitle)
@@ -349,10 +354,9 @@
       // Fixed rows: `1fr` rows would take the whole page height, ignoring the heading.
       rows: (3.9cm, 3.9cm),
       stroke: (x, y) => (left: if x > 0 { line }, top: if y > 0 { line }),
-      section("GIF local", media("examples/clips/big-lebowski-1.gif", width: mw, height: mh)),
-      // The GIF file of https://giphy.com/gifs/big-lebowski-yk8tRCZHCV0qY (the page itself is HTML).
-      section("GIF url", media-url("https://media.giphy.com/media/yk8tRCZHCV0qY/giphy.gif", width: mw, height: mh)),
-      section("Video local", media("examples/clips/big-buck-bunny-sound.mp4", width: mw, height: mh, poster: "examples/clips/buck-bunny.jpg", muted: true)),
+      section("GIF local", media("examples/clips/llamigos-ice.gif", width: mw, height: mh)),
+      section("GIF url", media-url(repo-raw + "/clips/llamigos-berry.gif", width: mw, height: mh)),
+      section("Video local", media("examples/clips/llamigos-train.mp4", width: mw, height: mh, poster: "examples/clips/llamigos-train.jpg", muted: true)),
       section("Video url", media-url(
         "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
         width: mw,
@@ -370,7 +374,7 @@
 #let build-step(step) = slide("Clips in builds (step " + str(step) + " of 2)", {
   try[step 1 hides the clip (like content after `#pause`), so nothing plays; `→` shows it.]
   v(0.4cm)
-  let clip = media("examples/clips/big-buck-bunny-sound.mp4", width: 12cm, height: 6.75cm, poster: "examples/clips/buck-bunny.jpg", muted: true)
+  let clip = media("examples/clips/llamigos-train.mp4", width: 12cm, height: 6.75cm, poster: "examples/clips/llamigos-train.jpg", muted: true)
   align(center, if step == 1 { hide(clip) } else { clip })
 })
 #build-step(1)
@@ -380,12 +384,12 @@
   try[videos play their sound (`muted: true` silences them); `Space` pauses both, `R` starts over.]
   v(0.4cm)
   align(center, media(
-    "examples/clips/big-buck-bunny-sound.mp4",
+    "examples/clips/llamigos-train.mp4",
     width: 10.4cm,
     height: 5.85cm,
-    poster: "examples/clips/buck-bunny.jpg",
+    poster: "examples/clips/llamigos-train.jpg",
   ))
-  align(center, text(size: 11pt, fill: muted)[Big Buck Bunny, © Blender Foundation, #link("https://peach.blender.org")[peach.blender.org], CC BY 3.0])
+  align(center, text(size: 11pt, fill: muted)[Cut from #link("https://studio.blender.org/films/caminandes-3/")[Caminandes 3: Llamigos], © Blender Foundation, #link("https://creativecommons.org/licenses/by/4.0/")[CC BY 4.0]])
 })
 
 #slide("How clips play", {

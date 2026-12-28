@@ -26,7 +26,7 @@ It stays instant even on large decks (300+ pages) thanks to lazy rendering, a te
 
 ## Screenshots
 
-**In action** - a walk through the [showcase deck](examples/showcase.pdf): presenter view, links, speaker notes, drawing, black screen, whiteboard, webcam and media.
+**In action** - a walk through the [showcase deck](examples/showcase.pdf): presenter view, speaker notes, laser pointer, drawing, black screen, whiteboard and media.
 
 ![Presenting the showcase deck: slides change, notes and thumbnails follow, a drawing and the whiteboard appear](img/screenrec-presentation.gif)
 
@@ -136,6 +136,8 @@ All mouse features work on **either window** and drive the same shared state, so
 
 ![A slide with a local GIF, a GIF from the web, a local video and a video from the web, all playing](img/screenrec-media.gif)
 
+*Clips: [Caminandes 3: Llamigos](https://studio.blender.org/films/caminandes-3/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and [Big Buck Bunny](https://peach.blender.org) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), © Blender Foundation, shortened.*
+
 Animated GIFs and MP4 videos play right on your Typst slides. They live inside the PDF, or come from a URL, so there are no extra files to carry around. Any other PDF viewer shows a still placeholder in their place.
 
 **1. Get the template.** Copy [`bella-media.typ`](bella-media.typ) into the root folder of your Typst project and import it:
@@ -173,7 +175,7 @@ The same video without its sound (videos play their sound by default):
 A GIF from a URL:
 
 ```typst
-#media-url("https://media.giphy.com/media/yk8tRCZHCV0qY/giphy.gif", width: 8cm, height: 6cm)
+#media-url("https://raw.githubusercontent.com/tschinz/bella-presenter/main/examples/clips/llamigos-berry.gif", width: 8cm, height: 6cm)
 ```
 
 An MP4 from a URL, with any content as the poster (posters are transparent, so give it its own background if it needs one):
@@ -268,5 +270,7 @@ The **About** window lists every third-party library with its license, generated
 ## License
 
 Licensed under the [MIT license](LICENSE). PDF rendering uses Google's PDFium (BSD-3-Clause), bundled with the application. Background removal uses the MediaPipe selfie segmentation model (Apache-2.0, ONNX conversion by onnx-community) with ONNX Runtime; full license texts are in the app's **About** window and in `assets/thirdparty.md`.
+
+The film clips in the showcase deck and the recordings are from [Caminandes 3: Llamigos](https://studio.blender.org/films/caminandes-3/) (CC BY 4.0) and [Big Buck Bunny](https://peach.blender.org) (CC BY 3.0), © Blender Foundation; see [`examples/clips`](examples/clips/README.md).
 
 The logo is built from one of the Ferris illustrations in the [free-ferris-pack](https://github.com/MariaLetta/free-ferris-pack) by Maria Letta (CC0-1.0).

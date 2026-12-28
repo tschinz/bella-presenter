@@ -235,7 +235,7 @@ mod tests {
 
   #[test]
   fn finds_and_decodes_the_sound_of_the_example_clip() {
-    let Ok(bytes) = std::fs::read("examples/clips/big-buck-bunny-sound.mp4") else {
+    let Ok(bytes) = std::fs::read("examples/clips/llamigos-train.mp4") else {
       return;
     };
     assert!(has_sound(&bytes));
@@ -248,6 +248,6 @@ mod tests {
     .expect("decodes");
     assert!(whole);
     let seconds = samples as f64 / 2.0 / 48_000.0;
-    assert!((seconds - 20.0).abs() < 0.2, "{seconds} s of sound");
+    assert!((seconds - 19.0).abs() < 0.2, "{seconds} s of sound");
   }
 }
