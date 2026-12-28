@@ -89,18 +89,21 @@ fn render_pipeline_smoke() {
   // Clips start by themselves unless they set `autoplay: false`; the showcase keeps the default.
   assert!(deck.media().iter().all(|m| m.autoplay));
 
-  // The web GIF there has no poster, so it shows a black block: its edges are the media rectangle
-  // (top-left origin, y down), so playing media covers the placeholder exactly.
+  // The poster of the web GIF fills its box, so its edges on the white slide are the media rectangle
+  // (top-left origin, y down), and playing media covers the placeholder exactly.
   let (w, h) = (1000, 563);
   let (_, area, _) = deck.slide_media(four)[1];
   let img = deck.render_slide(four, [w, h]).expect("render media page");
-  let black = |x: u32, y: u32| img.get_pixel(x, y).0[..3].iter().all(|c| *c < 30);
+  let white = |x: u32, y: u32| img.get_pixel(x, y).0[..3].iter().all(|c| *c > 250);
   let (cx, cy) = (((area.x + area.w / 2.0) * w as f32) as u32, ((area.y + area.h / 2.0) * h as f32) as u32);
-  // The solid black run through the centre, along each axis.
-  let left = (0..cx).rev().find(|x| !black(*x, cy)).map_or(0, |x| x + 1);
-  let right = (cx..w).find(|x| !black(*x, cy)).unwrap_or(w);
-  let top = (0..cy).rev().find(|y| !black(cx, *y)).map_or(0, |y| y + 1);
-  let bottom = (cy..h).find(|y| !black(cx, *y)).unwrap_or(h);
+  // The first all-white column or row on each side, looking along half the box around its centre.
+  let (dx, dy) = ((area.w * w as f32 / 4.0) as u32, (area.h * h as f32 / 4.0) as u32);
+  let white_column = |x: &u32| (cy - dy..cy + dy).all(|y| white(*x, y));
+  let white_row = |y: &u32| (cx - dx..cx + dx).all(|x| white(x, *y));
+  let left = (0..cx).rev().find(white_column).map_or(0, |x| x + 1);
+  let right = (cx..w).find(white_column).unwrap_or(w);
+  let top = (0..cy).rev().find(white_row).map_or(0, |y| y + 1);
+  let bottom = (cy..h).find(white_row).unwrap_or(h);
   let near = |px: u32, at: f32| (px as f32 - at).abs() <= 1.5;
   assert!(
     near(left, area.x * w as f32) && near(right, (area.x + area.w) * w as f32),
