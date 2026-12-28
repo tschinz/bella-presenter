@@ -355,7 +355,7 @@
       rows: (3.9cm, 3.9cm),
       stroke: (x, y) => (left: if x > 0 { line }, top: if y > 0 { line }),
       section("GIF local", media(path("clips/llamigos-ice.gif"), width: mw, height: mh)),
-      section("GIF url", media-url(repo-raw + "/clips/llamigos-berry.gif", width: mw, height: mh)),
+      section("GIF url", media-url(repo-raw + "/clips/llamigos-berry.gif", width: mw, height: mh, poster: path("clips/llamigos-berry.jpg"))),
       section("Video local", media(path("clips/llamigos-train.mp4"), width: mw, height: mh, poster: path("clips/llamigos-train.jpg"), muted: true)),
       section("Video url", media-url(
         "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
