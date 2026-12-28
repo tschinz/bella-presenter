@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.5] - 2026-12-28
+
+### 🚀 Features
+
+- *(typst-package)* Provide the media template as a typst package ([ed58bce](https://github.com/tschinz/bella-presenter/commit/ed58bcec0da48b8820fe3e72a04d1f43158ee21c) - zas)
+
+### 🐛 Bug Fixes
+
+- Fix just build on windows ([fe4a6e9](https://github.com/tschinz/bella-presenter/commit/fe4a6e914ce260e1aa53d2402ff46f287f80adc9) - Dolu1990)
+- Fix setup-pdfium for windows (vanilla) ([9178d10](https://github.com/tschinz/bella-presenter/commit/9178d104eeb58e8067807e76c814875a947a1df7) - Dolu1990)
+
+### 💼 Other
+
+- Merge pull request #2 from Dolu1990/main ([ad48257](https://github.com/tschinz/bella-presenter/commit/ad48257a26ccd85f96085c42ba60b2cebff8cf95) - tschinz)
+
+### 📚 Documentation
+
+- *(examples)* Replace the film clips with openly licensed ones ([4332eaa](https://github.com/tschinz/bella-presenter/commit/4332eaa5e283366a47e0020fed0a144477d9048c) - zas)
+
+
+**Full Changelog**: [v0.7.4...v0.7.5](https://github.com/tschinz/bella-presenter/compare/v0.7.4...v0.7.5)
+
 ## [0.7.4] - 2026-11-17
 
 ### 🚀 Features

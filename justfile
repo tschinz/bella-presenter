@@ -13,7 +13,7 @@ release := if os() == "windows" {
 } else {
     `git describe --tags --always 2>/dev/null || echo v0.1.0`
 }
-version := "0.7.4"
+version := "0.7.5"
 url := "https://github.com/tschinz/bella-presenter"
 file := "examples/showcase.pdf"
 
